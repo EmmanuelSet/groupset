@@ -15,6 +15,10 @@ java {
     }
 }
 
+checkstyle {
+    toolVersion = '14.4.0'
+}
+
 repositories {
     mavenCentral()
 }
