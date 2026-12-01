@@ -3,8 +3,8 @@
 <head>
     <title>Hello WebSocket</title>
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
-    <link href="/main.css" rel="stylesheet">
     <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.min.js" integrity="sha384-Tc5IQib027qvyjSMfHjOMaLkfuWVxZxUPnCJA7l2mCWNIpG9mGCD8wGNIcPD7Txa" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
     <script src="/app.js"></script>
 </head>
@@ -14,37 +14,70 @@
     Javascript and reload this page!</h2></noscript>
 <div id="main-content" class="container">
     <div class="row">
-        <div class="col-md-6">
-            <form class="form-inline">
+        <div class="col-md-12">
+            <div class="form-inline">
                 <div class="form-group">
-                    <label for="connect">WebSocket connection:</label>
-                    <button id="connect" class="btn btn-default" type="submit">Connect</button>
-                    <button id="disconnect" class="btn btn-default" type="submit" disabled="disabled">Disconnect
-                    </button>
+                    <label>WebSocket status:</label>
+                    <span id="websocket-status" class="label label-default">Disconnected</span>
                 </div>
-            </form>
-        </div>
-        <div class="col-md-6">
-            <form class="form-inline">
-                <div class="form-group">
-                    <label for="name">What is your name?</label>
-                    <input type="text" id="name" class="form-control" placeholder="Your name here...">
-                </div>
-                <button id="send" class="btn btn-default" type="submit">Send</button>
-            </form>
+            </div>
         </div>
     </div>
     <div class="row">
-        <div class="col-md-12">
-            <table id="conversation" class="table table-striped">
-                <thead>
-                <tr>
-                    <th>Greetings</th>
-                </tr>
-                </thead>
-                <tbody id="greetings">
-                </tbody>
-            </table>
+        <div class="col-md-6">
+            <div id="welcome-panel">
+                <div id="instructions" class="panel panel-default">
+                    <div class="panel-heading"><strong>How to Play Set</strong></div>
+                    <div class="panel-body">
+                        <p>Find a <strong>Set</strong> of three cards. For each feature (color, shape, number, shading), the three cards must be either all the same or all different.</p>
+                        <ul>
+                            <li>Select three cards you think form a Set.</li>
+                            <li>If correct, you score the Set; if not, try again.</li>
+                            <li>Keep finding Sets until no more Sets remain.</li>
+                        </ul>
+                    </div>
+                </div>
+                <form class="form-inline">
+                    <div class="form-group">
+                        <label for="name">What is your name?</label>
+                        <input type="text" id="name" class="form-control" placeholder="Your name here...">
+                    </div>
+                    <button id="join-game" class="btn btn-default" type="button">Join Game</button>
+                    <button id="create-game" class="btn btn-primary" type="button">Create Game</button>
+                </form>
+            </div>
+            <div id="lobby-panel" class="panel panel-default" style="display: none;">
+                <div class="panel-heading"><strong>Waiting for Players</strong></div>
+                <div class="panel-body">
+                    <p><strong>Game ID:</strong> <span id="game-id"></span></p>
+                    <h5>Players</h5>
+                    <ul id="player-list" class="list-unstyled">
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="join-game-modal" tabindex="-1" role="dialog" aria-labelledby="join-game-modal-label">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <h4 class="modal-title" id="join-game-modal-label">Join Game</h4>
+            </div>
+            <div class="modal-body">
+                <form id="join-game-form">
+                    <div class="form-group">
+                        <label for="game-code">Game Code</label>
+                        <input type="text" id="game-code" class="form-control" placeholder="Enter game code">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                <button id="join-game-submit" type="button" class="btn btn-primary">Submit</button>
+            </div>
         </div>
     </div>
 </div>

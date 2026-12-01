@@ -2,12 +2,20 @@ const stompClient = new StompJs.Client({
     brokerURL: 'ws://localhost:8080/game-websocket'
 });
 
+let pendingCreateGame = false;
+
 stompClient.onConnect = (frame) => {
     setConnected(true);
     console.log('Connected: ' + frame);
-    stompClient.subscribe('/topic/greetings', (greeting) => {
-        showGreeting(JSON.parse(greeting.body).content);
+    stompClient.subscribe('/user/queue/game-created', (response) => {
+        const gameId = JSON.parse(response.body).gameId;
+        $("#game-id").text(gameId);
+        $("#lobby-panel").show();
     });
+    if (pendingCreateGame) {
+        pendingCreateGame = false;
+        sendCreateGame();
+    }
 };
 
 stompClient.onWebSocketError = (error) => {
@@ -19,42 +27,43 @@ stompClient.onStompError = (frame) => {
     console.error('Additional details: ' + frame.body);
 };
 
+stompClient.onDisconnect = () => {
+    setConnected(false);
+    console.log('Disconnected');
+};
+
 function setConnected(connected) {
-    $("#connect").prop("disabled", connected);
-    $("#disconnect").prop("disabled", !connected);
-    if (connected) {
-        $("#conversation").show();
-    }
-    else {
-        $("#conversation").hide();
-    }
-    $("#greetings").html("");
+    const status = $("#websocket-status");
+    status.text(connected ? "Connected" : "Disconnected");
+    status.toggleClass("label-success", connected);
+    status.toggleClass("label-default", !connected);
 }
 
 function connect() {
     stompClient.activate();
 }
 
-function disconnect() {
-    stompClient.deactivate();
-    setConnected(false);
-    console.log("Disconnected");
-}
-
-function sendName() {
+function sendCreateGame() {
     stompClient.publish({
-        destination: "/app/hello",
+        destination: "/app/create-game",
         body: JSON.stringify({'name': $("#name").val()})
     });
 }
 
-function showGreeting(message) {
-    $("#greetings").append("<tr><td>" + message + "</td></tr>");
+function createGame() {
+    if (stompClient.connected) {
+        sendCreateGame();
+        return;
+    }
+    pendingCreateGame = true;
+    connect();
 }
 
 $(function () {
     $("form").on('submit', (e) => e.preventDefault());
-    $( "#connect" ).click(() => connect());
-    $( "#disconnect" ).click(() => disconnect());
-    $( "#send" ).click(() => sendName());
+    setConnected(false);
+    $( "#join-game" ).click(() => {
+        $("#join-game-modal").modal("show");
+    });
+    $( "#create-game" ).click(() => createGame());
 });

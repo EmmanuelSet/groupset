@@ -1,12 +1,12 @@
 package edu.emmanuel.groupset;
 
-public class HelloMessage {
+public class CreateGameMessage {
     private String name;
 
-    public HelloMessage() {
+    public CreateGameMessage() {
     }
 
-    public HelloMessage(String name) {
+    public CreateGameMessage(String name) {
         this.name = name;
     }
 
