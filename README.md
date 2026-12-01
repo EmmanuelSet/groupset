@@ -22,3 +22,14 @@ The important Gradle tasks are `bootRun` and `check`.
 `bootRun` runs the full application. This is provided by the Spring framework.
 
 `check` runs all code tests (unit tests) and code checks (code style). 
+
+## Navigating the Source Code
+The server application code is located in:
+```
+src/main/java/edu/emmanuel/groupset/
+```
+
+The client web code is located in:
+```
+src/main/resources/static/
+```
