@@ -2,7 +2,7 @@
 
 You must always follow the best practices outlined in this document. If there is a valid reason why you cannot follow one of these practices, you must inform the user and document the reasons.
 
-Before beginning any task, make sure you review the documentation (`docs/dev/`, `README.md`, `HELP.md`), the existing tests to understand the project, and the task runner (Gradle) to understand what dev tools are available and how to use them. You must review code related to your request to understand preferred style: for example, you must review other tests before writing a new test suite, or review existing routers before creating a new one.
+Before beginning any task, make sure you review the documentation (`README.md`, `HELP.md`), the existing tests to understand the project, and the task runner (Gradle) to understand what dev tools are available and how to use them. You must review code related to your request to understand preferred style: for example, you must review other tests before writing a new test suite, or review existing routers before creating a new one.
 
 This application consists of a server and a web client. The web client is located in `src/main/resources/static` and the server in `src/main/java/edu/emmanuel/groupset`.
 
