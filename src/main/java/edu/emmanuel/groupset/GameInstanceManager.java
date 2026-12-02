@@ -11,11 +11,11 @@ public class GameInstanceManager {
     private final ConcurrentMap<String, GameSession> games = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, String> sessionGames = new ConcurrentHashMap<>();
 
-    public void addGame(GameSession gameSession) {
+      public void addGame(GameSession gameSession) {
         games.put(gameSession.getGameId(), gameSession);
     }
 
-    public GameSession getGame(String gameId) {
+         public GameSession getGame(String gameId) {
         return games.get(gameId);
     }
 
