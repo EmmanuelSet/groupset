@@ -26,8 +26,6 @@ git mv old_path new_path # ALWAYS use git mv for moving or renaming files, never
 ./gradlew test # Run all tests
 ```
 
-For full testing conventions, fixture patterns, and database test strategies, see the `python-testing` skill.
-
 ### Code Quality Checks
 
 ```bash
