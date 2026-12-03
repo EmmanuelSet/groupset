@@ -2,19 +2,23 @@ package edu.emmanuel.groupset;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
-/* GameState Class
- * Models a game of Set (the actual game!)
+/**
+ * Models a game of Set (the actual game!).
  * Is instantiated when a game begins, and tracks the deck, sets, etc.
  * This class will have methods called by the networking stuff:
  * methods to modify the game state.
  *
- * When a player makes a move, ultimately that will call a method here
+ * <p>When a player makes a move, ultimately that will call a method here
  * to impact the game, and get a response of a new game state.
  */
 public class GameState {
     private ArrayList<Card> deck;
 
+    /**
+     * Creates a new game with a shuffled deck.
+     */
     public GameState() {
         //TODO populate and shuffle a deck
         deck = makeDeck();
@@ -35,13 +39,55 @@ public class GameState {
         return list;
     }
 
-    //TODO method to check a player-selected set is a real set
+    /**
+     * Checks whether three player-selected cards form a set.
+     * Currently always returns {@code false} until set validation is implemented.
+     *
+     * @param a the first card
+     * @param b the second card
+     * @param c the third card
+     * @return {@code true} if the cards form a set; currently always {@code false}
+     */
     public Boolean checkSet(Card a, Card b, Card c) {
-        return false; // clearly a stub, makeit be real later.
+        return false; //clearly a stub, make it be real later.
     }
 
-    private void replaceCards() {
+    /**
+     * Starts the game by dealing cards to the table.
+     * Not implemented yet; the table remains empty.
+     */
+    public void startGame() {
+        //TODO deal cards from the deck to the table
+    }
 
+    /**
+     * Returns the number of cards remaining in the deck.
+     *
+     * @return the number of cards remaining in the deck
+     */
+    public int getDeckSize() {
+        return deck.size();
+    }
+
+    /**
+     * Returns the cards currently on the table.
+     *
+     * @return the cards currently on the table
+     */
+    public List<Card> getTable() {
+        //TODO return the cards dealt to the table
+        return List.of();
+    }
+
+    /**
+     * Replaces cards on the table.
+     * Not implemented yet.
+     *
+     * <p>TODO: accept the cards to replace, and decide how an empty deck is handled.
+     */
+    private void replaceCards() {
+        //TODO replace cards on table
+        //TODO what's a blank how does that work: figure something out
     }
 }
 

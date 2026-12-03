@@ -19,6 +19,18 @@ checkstyle {
     toolVersion = '14.4.0'
 }
 
+springBoot {
+    mainClass = 'edu.emmanuel.groupset.GroupsetApplication'
+}
+
+tasks.register('runSimulation', JavaExec) {
+    group = 'application'
+    description = 'Runs the interactive console simulation driver.'
+    mainClass = 'edu.emmanuel.groupset.SimulationDriver'
+    classpath = sourceSets.main.runtimeClasspath
+    standardInput = System.in
+}
+
 repositories {
     mavenCentral()
 }
