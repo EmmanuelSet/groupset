@@ -14,33 +14,41 @@ import java.util.List;
  * to impact the game, and get a response of a new game state.
  */
 public class GameState {
-    private ArrayList<Card> deck;
+    private final ArrayList<Card> deck;
     private ArrayList<Card> table;
+
 
     /**
      * Creates a new game with a shuffled deck.
      */
     public GameState() {
-        //TODO populate and shuffle a deck
         deck = makeDeck();
         table = new ArrayList<>();
     }
 
+    /**
+     * Generates a complete deck of 81 unique SET cards
+     * and shuffles them into a random order.
+     *
+     * @return a shuffled deck containing all possible card combinations
+     */
+
     private ArrayList<Card> makeDeck() {
         ArrayList<Card> list = new ArrayList<>();
-        for (int a = 0; a <= 2; a++) {
-            for (int b = 0; b <= 2; b++) {
-                for (int c = 0; c <= 2; c++) {
-                    for (int d = 0; d <= 2; d++) {
-                        list.add(new Card(a, b, c, d));
+
+        for (int color = 0; color <= 2; color++) {
+            for (int shape = 0; shape <= 2; shape++) {
+                for (int shade = 0; shade <= 2; shade++) {
+                    for (int number = 0; number <= 2; number++) {
+                        list.add(new Card(color, shape, shade, number));
                     }
                 }
             }
         }
+
         Collections.shuffle(list);
         return list;
     }
-
     /**
      * Checks whether three player-selected cards form a set.
      * Currently always returns {@code false} until set validation is implemented.
