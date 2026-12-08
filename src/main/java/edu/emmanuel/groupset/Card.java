@@ -8,7 +8,7 @@ public class Card {
 
     public Card(int color, int shape, int shade, int number) {
         //todo make sure values are only 0, 1, 2
-        if (color >= 0 && color <=2 &&
+        if (number >= 0 && number <=2 &&
                 shape >= 0 && shape <= 2 &&
                 shade >= 0 && shade <= 2 &&
                 color >= 0 && color <= 2){
