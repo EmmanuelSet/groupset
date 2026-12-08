@@ -15,12 +15,15 @@ import java.util.List;
  */
 public class GameState {
     private final ArrayList<Card> deck;
+    private ArrayList<Card> table;
+
 
     /**
      * Creates a new game with a shuffled deck.
      */
     public GameState() {
         deck = makeDeck();
+        table = new ArrayList<>();
     }
 
     /**
@@ -64,7 +67,9 @@ public class GameState {
      * Not implemented yet; the table remains empty.
      */
     public void startGame() {
-        //TODO deal cards from the deck to the table
+        for(int i = 0; i < 12 && !deck.isEmpty(); i++){
+            table.add(deck.remove(0));
+        }
     }
 
     /**
@@ -82,9 +87,13 @@ public class GameState {
      * @return the cards currently on the table
      */
     public List<Card> getTable() {
-        //TODO return the cards dealt to the table
-        return List.of();
+        return List.copyOf(table);
     }
+    public void removeCards(Card a, Card b, Card c){
+        table.remove(a);
+        table.remove(b);
+        table.remove(c);
+}
 
     /**
      * Replaces cards on the table.
@@ -95,6 +104,10 @@ public class GameState {
     private void replaceCards() {
         //TODO replace cards on table
         //TODO what's a blank how does that work: figure something out
+    }
+    @Override
+    public String toString(){
+        return "Table: " + table.toString();
     }
 }
 
