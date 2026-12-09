@@ -49,6 +49,7 @@ public class GameState {
         Collections.shuffle(list);
         return list;
     }
+
     /**
      * Checks whether three player-selected cards form a set.
      *
@@ -70,7 +71,7 @@ public class GameState {
      * Not implemented yet; the table remains empty.
      */
     public void startGame() {
-        for(int i = 0; i < 12 && !deck.isEmpty(); i++){
+        for (int i = 0; i < 12 && !deck.isEmpty(); i++) {
             table.add(deck.remove(0));
         }
     }
@@ -153,11 +154,12 @@ public class GameState {
     public List<Card> getTable() {
         return List.copyOf(table);
     }
-    public void removeCards(Card a, Card b, Card c){
+
+    public void removeCards(Card a, Card b, Card c) {
         table.remove(a);
         table.remove(b);
         table.remove(c);
-}
+    }
 
     /**
      * Replaces three cards on the table.
@@ -179,7 +181,7 @@ public class GameState {
     }
 
     @Override
-    public String toString(){
+    public String toString() {
         return "Table: " + table.toString();
     }
 }
