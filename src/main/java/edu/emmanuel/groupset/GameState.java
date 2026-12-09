@@ -51,15 +51,18 @@ public class GameState {
     }
     /**
      * Checks whether three player-selected cards form a set.
-     * Currently always returns {@code false} until set validation is implemented.
+     *
+     * <p>Not implemented yet. Throws an exception so callers can distinguish a
+     * missing feature from an invalid set.
      *
      * @param a the first card
      * @param b the second card
      * @param c the third card
-     * @return {@code true} if the cards form a set; currently always {@code false}
+     * @return {@code true} if the cards form a set
+     * @throws UnsupportedOperationException until set validation is implemented
      */
-    public Boolean checkSet(Card a, Card b, Card c) {
-        return false; //clearly a stub, make it be real later.
+    public boolean checkSet(Card a, Card b, Card c) {
+        throw notImplemented("Set checking");
     }
 
     /**
@@ -70,6 +73,67 @@ public class GameState {
         for(int i = 0; i < 12 && !deck.isEmpty(); i++){
             table.add(deck.remove(0));
         }
+    }
+
+    /**
+     * Claims the table for the current player.
+     *
+     * <p>Not implemented yet. The intended contract is to return {@code true}
+     * when the claim is granted and {@code false} when a claim is already active.
+     *
+     * @return {@code true} if the claim was granted
+     * @throws UnsupportedOperationException until set claiming is implemented
+     */
+    public boolean claimSet() {
+        throw notImplemented("Claiming a set");
+    }
+
+    /**
+     * Reports whether a set claim is currently active.
+     *
+     * <p>Not implemented yet.
+     *
+     * @return {@code true} if a set claim is active
+     * @throws UnsupportedOperationException until set claiming is implemented
+     */
+    public boolean isWaitingForSet() {
+        throw notImplemented("Claim status");
+    }
+
+    /**
+     * Cancels the active set claim.
+     *
+     * <p>Not implemented yet.
+     *
+     * @throws UnsupportedOperationException until set claiming is implemented
+     */
+    public void cancelClaim() {
+        throw notImplemented("Cancelling a claim");
+    }
+
+    /**
+     * Reports whether any three cards on the table form a set.
+     *
+     * <p>Not implemented yet.
+     *
+     * @return {@code true} if a set is available on the table
+     * @throws UnsupportedOperationException until set detection is implemented
+     */
+    public boolean hasSetOnTable() {
+        throw notImplemented("Set detection");
+    }
+
+    /**
+     * Reports whether the game has ended.
+     *
+     * <p>Not implemented yet. The intended contract is to return {@code true}
+     * when the deck is empty and no set remains on the table.
+     *
+     * @return {@code true} if the game is over
+     * @throws UnsupportedOperationException until game-over detection is implemented
+     */
+    public boolean isGameOver() {
+        throw notImplemented("Game-over detection");
     }
 
     /**
@@ -96,15 +160,24 @@ public class GameState {
 }
 
     /**
-     * Replaces cards on the table.
-     * Not implemented yet.
+     * Replaces three cards on the table.
      *
-     * <p>TODO: accept the cards to replace, and decide how an empty deck is handled.
+     * <p>Not implemented yet. The intended contract is to remove the three
+     * specified cards and deal replacements according to the game rules.
+     *
+     * @param a the first card to replace
+     * @param b the second card to replace
+     * @param c the third card to replace
+     * @throws UnsupportedOperationException until card replacement is implemented
      */
-    private void replaceCards() {
-        //TODO replace cards on table
-        //TODO what's a blank how does that work: figure something out
+    public void replaceCards(Card a, Card b, Card c) {
+        throw notImplemented("Card replacement");
     }
+
+    private static UnsupportedOperationException notImplemented(String feature) {
+        return new UnsupportedOperationException(feature + " is not implemented yet");
+    }
+
     @Override
     public String toString(){
         return "Table: " + table.toString();
