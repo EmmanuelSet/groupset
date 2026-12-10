@@ -89,7 +89,7 @@ function showGame(game) {
     $("#lobby-panel").show();
     updatePlayerList(game.players);
     $("#start-game").prop("disabled", false).toggle(isGameCreator);
-    subscribe-ToGame(game.topic);
+    subscribeToGame(game.topic);
 }
 function showGameBoard(){
     $("#welcome-panel").hide();
