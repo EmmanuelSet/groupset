@@ -8,6 +8,9 @@ let currentGameTopic = null;
 let gameSubscription = null;
 let isGameCreator = false;
 let currentGameId = null;
+// Tracks whether the status banner currently shows a join failure, so retrying a join
+// clears that stale message without disturbing create-game or connection errors.
+let joinErrorInStatus = false;
 
 stompClient.onConnect = (frame) => {
     setConnected(true);
@@ -30,8 +33,13 @@ stompClient.onConnect = (frame) => {
             $("#join-game-modal").modal("hide");
         }
         else {
-            showJoinError(result.message);
-            showGameStatus(result.message, false);
+            const message = getJoinErrorMessage(result.message);
+            showJoinError(message);
+            // The modal may already be closed or closing when a queued join completes; then the banner is the only visible place.
+            // Bootstrap 3 drops the "in" class as soon as the hide animation starts, unlike :visible.
+            if (!$("#join-game-modal").hasClass("in")) {
+                showJoinErrorStatus(message);
+            }
         }
     });
     if (pendingCreateGame) {
@@ -68,11 +76,25 @@ function setConnected(connected) {
 }
 
 function showGameStatus(message, success) {
+    joinErrorInStatus = false;
     const status = $("#game-status");
     status.text(message);
     status.toggleClass("label-success", success);
     status.toggleClass("label-danger", !success);
     status.show();
+}
+
+function showJoinErrorStatus(message) {
+    showGameStatus(message, false);
+    joinErrorInStatus = true;
+}
+
+function clearJoinErrorStatus() {
+    if (!joinErrorInStatus) {
+        return;
+    }
+    joinErrorInStatus = false;
+    $("#game-status").hide().text("").removeClass("label-danger label-success");
 }
 
 function showJoinError(message) {
@@ -81,6 +103,22 @@ function showJoinError(message) {
 
 function clearJoinError() {
     $("#join-game-error").hide().text("");
+}
+
+function getJoinErrorMessage(message) {
+    switch (message) {
+        case "Game ID is required.":
+        case "Enter a game ID.":
+            return "Enter the game code shown by the host.";
+        case "Game not found.":
+            return "Game not found. Check the game code and try again.";
+        case "You have already joined this game.":
+            return "You're already in this game. If the lobby is not shown, refresh the page.";
+        case "This game is not accepting players.":
+            return "This game is not accepting new players. Ask the host for another game code.";
+        default:
+            return message || "Could not join the game. Check the game code and try again.";
+    }
 }
 
 function showGame(game) {
@@ -128,6 +166,7 @@ function resetGame() {
     gameSubscription = null;
     isGameCreator = false;
     currentGameId = null;
+    joinErrorInStatus = false;
     $("#game-status").hide().text("");
     $("#welcome-panel").show();
     $("#lobby-panel").hide();
@@ -181,7 +220,7 @@ function joinGame() {
         name: $("#name").val().trim()
     };
     if (!request.gameId) {
-        showJoinError("Enter a game ID.");
+        showJoinError(getJoinErrorMessage("Enter a game ID."));
         return;
     }
     if (stompClient.connected) {
@@ -195,8 +234,10 @@ function joinGame() {
 $(function () {
     $("form").on('submit', (e) => e.preventDefault());
     setConnected(false);
+    $( "#game-code" ).on('input', () => clearJoinError());
     $( "#join-game" ).click(() => {
         clearJoinError();
+        clearJoinErrorStatus();
         $("#join-game-modal").modal("show");
     });
     $( "#join-game-submit" ).click(() => joinGame());
