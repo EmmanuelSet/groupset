@@ -91,6 +91,11 @@ function showGame(game) {
     $("#start-game").prop("disabled", false).toggle(isGameCreator);
     subscribeToGame(game.topic);
 }
+function showGameBoard(){
+    $("#welcome-panel").hide();
+    $("#lobby-panel").hide();
+    $("#game-panel").show();
+}
 
 function subscribeToGame(topic) {
     if (!topic || currentGameTopic === topic) {
@@ -131,6 +136,8 @@ function resetGame() {
     $("#game-status").hide().text("");
     $("#welcome-panel").show();
     $("#lobby-panel").hide();
+    $("#game-panel").hide();
+    $("#card-grid").empty();
     $("#game-id").text("");
     $("#player-list").empty();
     $("#start-game").prop("disabled", false).hide();
@@ -193,8 +200,7 @@ function joinGame() {
 }
 
 $(function () {
-    $("form").on('submit', (e) => e.preventDefault());
-    setConnected(false);
+    $("form").on('submit', (e) => e.preventDefault());setConnected(false);
     $( "#join-game" ).click(() => {
         clearJoinError();
         $("#join-game-modal").modal("show");
