@@ -89,21 +89,30 @@ public class GameState {
     public List<Card> getTable() {
         return List.copyOf(table);
     }
+
+    /**
+     * Removes three selected cards from the table.
+     *
+     * @param a the first card to remove
+     * @param b the second card to remove
+     * @param c the third card to remove
+     */
     public void removeCards(Card a, Card b, Card c){
         table.remove(a);
         table.remove(b);
         table.remove(c);
+
+        replaceCards();
 }
 
     /**
-     * Replaces cards on the table.
-     * Not implemented yet.
-     *
-     * <p>TODO: accept the cards to replace, and decide how an empty deck is handled.
+     * Replenishes the table with cards from the deck until
+     * the table contains 12 cards or the deck is empty.
      */
     private void replaceCards() {
-        //TODO replace cards on table
-        //TODO what's a blank how does that work: figure something out
+        while(table.size() < 12 && !deck.isEmpty()){
+            table.add(deck.removeFirst());
+        }
     }
     @Override
     public String toString(){
