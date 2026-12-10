@@ -2,7 +2,7 @@ const stompClient = new StompJs.Client({
     brokerURL: 'ws://localhost:8080/game-websocket'
 });
 
-let pendingCreateGame = false;
+let pendingCreateGameName = null;
 let pendingJoinGame = null;
 let currentGameTopic = null;
 let gameSubscription = null;
@@ -38,9 +38,10 @@ stompClient.onConnect = (frame) => {
             showGameStatus(result.message, false);
         }
     });
-    if (pendingCreateGame) {
-        pendingCreateGame = false;
-        sendCreateGame();
+    if (pendingCreateGameName !== null) {
+        const name = pendingCreateGameName;
+        pendingCreateGameName = null;
+        sendCreateGame(name);
     }
     if (pendingJoinGame) {
         const request = pendingJoinGame;
@@ -85,6 +86,24 @@ function showJoinError(message) {
 
 function clearJoinError() {
     $("#join-game-error").hide().text("");
+}
+
+function showNameError(message) {
+    $("#name-error").text(message).show();
+}
+
+function clearNameError() {
+    $("#name-error").hide().text("");
+}
+
+function getValidatedPlayerName() {
+    const name = $("#name").val().trim();
+    if (!name) {
+        showNameError("Enter your name.");
+        return null;
+    }
+    clearNameError();
+    return name;
 }
 
 function showGame(game) {
@@ -197,19 +216,23 @@ function connect() {
     stompClient.activate();
 }
 
-function sendCreateGame() {
+function sendCreateGame(name) {
     stompClient.publish({
         destination: "/app/create-game",
-        body: JSON.stringify({'name': $("#name").val()})
+        body: JSON.stringify({'name': name})
     });
 }
 
 function createGame() {
-    if (stompClient.connected) {
-        sendCreateGame();
+    const name = getValidatedPlayerName();
+    if (!name) {
         return;
     }
-    pendingCreateGame = true;
+    if (stompClient.connected) {
+        sendCreateGame(name);
+        return;
+    }
+    pendingCreateGameName = name;
     connect();
 }
 
@@ -245,9 +268,14 @@ function claimSet() {
 
 function joinGame() {
     clearJoinError();
+    const name = getValidatedPlayerName();
+    if (!name) {
+        showJoinError("Enter your name.");
+        return;
+    }
     const request = {
         gameId: $("#game-code").val().trim(),
-        name: $("#name").val().trim()
+        name: name
     };
     if (!request.gameId) {
         showJoinError("Enter a game ID.");
@@ -262,8 +290,14 @@ function joinGame() {
 }
 
 $(function () {
-    $("form").on('submit', (e) => e.preventDefault());setConnected(false);
+    $("form").on('submit', (e) => e.preventDefault());
+    setConnected(false);
+    $( "#name" ).on('input', () => clearNameError());
     $( "#join-game" ).click(() => {
+        const name = getValidatedPlayerName();
+        if (!name) {
+            return;
+        }
         clearJoinError();
         $("#join-game-modal").modal("show");
     });
