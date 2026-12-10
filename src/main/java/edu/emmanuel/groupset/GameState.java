@@ -16,7 +16,7 @@ import java.util.List;
 public class GameState {
     private final ArrayList<Card> deck;
     private ArrayList<Card> table;
-
+    private boolean claimed = false;
 
     /**
      * Creates a new game with a shuffled deck.
@@ -76,17 +76,43 @@ public class GameState {
         }
     }
 
+
+
+
     /**
-     * Claims the table for the current player.
-     *
-     * <p>Not implemented yet. The intended contract is to return {@code true}
-     * when the claim is granted and {@code false} when a claim is already active.
+     * Claims the table (I see a set!) and freeze the game
+     *fails by returning false if the game is already frozen
      *
      * @return {@code true} if the claim was granted
-     * @throws UnsupportedOperationException until set claiming is implemented
+     *
      */
-    public boolean claimSet() {
-        throw notImplemented("Claiming a set");
+    public synchronized boolean claimSet() {
+        if (claimed) {
+            return false;
+        }
+        claimed = true;
+        return true;
+    }
+
+    /**
+     * Ends freeze and checks the chosen cards,
+     *
+     * @param a the first card
+     * @param b the second card
+     * @param c the third card
+     * @return {@code true} true if the cards from a set, false if not
+     * @throws IllegalStateException if game is not Frozen
+     */
+
+    public synchronized boolean submitSet(Card a, Card b, Card c) {
+        if (!claimed) {
+            throw new IllegalStateException("No active claim: call claimSet() first.");
+        }
+        try {
+            return checkSet(a, b, c);
+        } finally {
+            claimed = false;
+        }
     }
 
     /**
