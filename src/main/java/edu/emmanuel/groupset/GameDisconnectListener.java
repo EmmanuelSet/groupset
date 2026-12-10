@@ -19,7 +19,8 @@ class GameDisconnectListener {
     public void handleSessionDisconnect(SessionDisconnectEvent event) {
         GameSession gameSession = gameInstanceManager.removePlayerFromCurrentGame(event.getSessionId());
         if (gameSession != null) {
-            GameStateMessage state = new GameStateMessage(gameSession.getGameId(), gameSession.getPlayerNames());
+            GameStateMessage state = new GameStateMessage(gameSession.getGameId(), gameSession.getPlayerNames(),
+                    gameSession.isStarted());
             messagingTemplate.convertAndSend(gameSession.getTopic(), state);
         }
     }

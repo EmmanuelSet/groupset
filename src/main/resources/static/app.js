@@ -8,6 +8,10 @@ let currentGameTopic = null;
 let gameSubscription = null;
 let isGameCreator = false;
 let currentGameId = null;
+let claimActive = false;
+let claimPending = false;
+let claimTimerInterval = null;
+let claimEndsAt = null;
 
 stompClient.onConnect = (frame) => {
     setConnected(true);
@@ -110,14 +114,50 @@ function subscribeToGame(topic) {
         if (currentGameTopic !== topic) {
             return;
         }
-        updateGameState(JSON.parse(message.body));
+        const state = JSON.parse(message.body);
+        if (Object.prototype.hasOwnProperty.call(state, "active")) {
+            updateClaimState(state);
+        } else {
+            updateGameState(state);
+        }
     });
 }
 
 function updateGameState(state) {
     $("#game-id").text(state.gameId);
-    $("#lobby-panel").show();
+    if (state.started) {
+        showGameBoard();
+    } else {
+        $("#lobby-panel").show();
+    }
     updatePlayerList(state.players);
+}
+
+function updateClaimState(state) {
+    claimActive = state.active;
+    claimPending = false;
+    if (claimTimerInterval) {
+        clearInterval(claimTimerInterval);
+        claimTimerInterval = null;
+    }
+    $("#claim-set").prop("disabled", claimActive);
+    if (claimActive) {
+        claimEndsAt = Date.now() + state.durationSeconds * 1000;
+        $("#claim-status").text(state.playerName + " sees a set.").show();
+        updateClaimTimer();
+        claimTimerInterval = setInterval(updateClaimTimer, 250);
+        return;
+    }
+    claimEndsAt = null;
+    $("#claim-status").text(state.expired ? "Time is up." : "").toggle(state.expired);
+    $("#claim-timer").text("");
+}
+
+function updateClaimTimer() {
+    const remaining = Math.max(0, Math.ceil((claimEndsAt - Date.now()) / 1000));
+    $("#claim-timer").text(remaining > 0
+        ? "Time remaining: " + remaining + " seconds"
+        : "Time is up. Waiting for the server...");
 }
 
 function updatePlayerList(players) {
@@ -129,15 +169,25 @@ function updatePlayerList(players) {
 }
 
 function resetGame() {
+    if (claimTimerInterval) {
+        clearInterval(claimTimerInterval);
+        claimTimerInterval = null;
+    }
     currentGameTopic = null;
     gameSubscription = null;
     isGameCreator = false;
     currentGameId = null;
+    claimActive = false;
+    claimPending = false;
+    claimEndsAt = null;
     $("#game-status").hide().text("");
     $("#welcome-panel").show();
     $("#lobby-panel").hide();
     $("#game-panel").hide();
     $("#card-grid").empty();
+    $("#claim-status").hide().text("");
+    $("#claim-timer").text("");
+    $("#claim-set").prop("disabled", false);
     $("#game-id").text("");
     $("#player-list").empty();
     $("#start-game").prop("disabled", false).hide();
@@ -181,6 +231,18 @@ function startGame() {
     $("#start-game").prop("disabled", true).hide();
 }
 
+function claimSet() {
+    if (!currentGameId || !stompClient.connected || claimActive || claimPending) {
+        return;
+    }
+    claimPending = true;
+    $("#claim-set").prop("disabled", true);
+    stompClient.publish({
+        destination: "/app/claim-set",
+        body: JSON.stringify({'gameId': currentGameId})
+    });
+}
+
 function joinGame() {
     clearJoinError();
     const request = {
@@ -208,4 +270,12 @@ $(function () {
     $( "#join-game-submit" ).click(() => joinGame());
     $( "#create-game" ).click(() => createGame());
     $( "#start-game" ).click(() => startGame());
+    $( "#claim-set" ).click(() => claimSet());
+    $(document).on("keydown", (event) => {
+        if (event.code !== "Space" || $(event.target).is("input, textarea, select, button, [contenteditable=true]")) {
+            return;
+        }
+        event.preventDefault();
+        claimSet();
+    });
 });
