@@ -49,17 +49,21 @@ public class GameState {
         Collections.shuffle(list);
         return list;
     }
+
     /**
      * Checks whether three player-selected cards form a set.
-     * Currently always returns {@code false} until set validation is implemented.
+     *
+     * <p>Not implemented yet. Throws an exception so callers can distinguish a
+     * missing feature from an invalid set.
      *
      * @param a the first card
      * @param b the second card
      * @param c the third card
-     * @return {@code true} if the cards form a set; currently always {@code false}
+     * @return {@code true} if the cards form a set
+     * @throws UnsupportedOperationException until set validation is implemented
      */
-    public Boolean checkSet(Card a, Card b, Card c) {
-        return false; //clearly a stub, make it be real later.
+    public boolean checkSet(Card a, Card b, Card c) {
+        throw notImplemented("Set checking");
     }
 
     /**
@@ -67,9 +71,70 @@ public class GameState {
      * Not implemented yet; the table remains empty.
      */
     public void startGame() {
-        for(int i = 0; i < 12 && !deck.isEmpty(); i++){
+        for (int i = 0; i < 12 && !deck.isEmpty(); i++) {
             table.add(deck.remove(0));
         }
+    }
+
+    /**
+     * Claims the table for the current player.
+     *
+     * <p>Not implemented yet. The intended contract is to return {@code true}
+     * when the claim is granted and {@code false} when a claim is already active.
+     *
+     * @return {@code true} if the claim was granted
+     * @throws UnsupportedOperationException until set claiming is implemented
+     */
+    public boolean claimSet() {
+        throw notImplemented("Claiming a set");
+    }
+
+    /**
+     * Reports whether a set claim is currently active.
+     *
+     * <p>Not implemented yet.
+     *
+     * @return {@code true} if a set claim is active
+     * @throws UnsupportedOperationException until set claiming is implemented
+     */
+    public boolean isWaitingForSet() {
+        throw notImplemented("Claim status");
+    }
+
+    /**
+     * Cancels the active set claim.
+     *
+     * <p>Not implemented yet.
+     *
+     * @throws UnsupportedOperationException until set claiming is implemented
+     */
+    public void cancelClaim() {
+        throw notImplemented("Cancelling a claim");
+    }
+
+    /**
+     * Reports whether any three cards on the table form a set.
+     *
+     * <p>Not implemented yet.
+     *
+     * @return {@code true} if a set is available on the table
+     * @throws UnsupportedOperationException until set detection is implemented
+     */
+    public boolean hasSetOnTable() {
+        throw notImplemented("Set detection");
+    }
+
+    /**
+     * Reports whether the game has ended.
+     *
+     * <p>Not implemented yet. The intended contract is to return {@code true}
+     * when the deck is empty and no set remains on the table.
+     *
+     * @return {@code true} if the game is over
+     * @throws UnsupportedOperationException until game-over detection is implemented
+     */
+    public boolean isGameOver() {
+        throw notImplemented("Game-over detection");
     }
 
     /**
@@ -97,25 +162,34 @@ public class GameState {
      * @param b the second card to remove
      * @param c the third card to remove
      */
-    public void removeCards(Card a, Card b, Card c){
+    public void removeCards(Card a, Card b, Card c) {
         table.remove(a);
         table.remove(b);
         table.remove(c);
-
-        replaceCards();
-}
+    }
 
     /**
-     * Replenishes the table with cards from the deck until
-     * the table contains 12 cards or the deck is empty.
+     * Removes three selected cards and replenishes the table
+     * until it contains 12 cards or the deck is empty.
+     *
+     * @param a the first card to replace
+     * @param b the second card to replace
+     * @param c the third card to replace
      */
-    private void replaceCards() {
-        while(table.size() < 12 && !deck.isEmpty()){
+    public void replaceCards(Card a, Card b, Card c) {
+        removeCards(a, b, c);
+
+        while (table.size() < 12 && !deck.isEmpty()) {
             table.add(deck.removeFirst());
         }
     }
+
+    private static UnsupportedOperationException notImplemented(String feature) {
+        return new UnsupportedOperationException(feature + " is not implemented yet");
+    }
+
     @Override
-    public String toString(){
+    public String toString() {
         return "Table: " + table.toString();
     }
 }
