@@ -1,25 +1,198 @@
 const stompClient = new StompJs.Client({
-    brokerURL: 'ws://localhost:8080/game-websocket'
+    brokerURL: 'ws://localhost:8080/game-websocket',
+    reconnectDelay: 5000
 });
 
 let pendingCreateGame = false;
 let pendingJoinGame = null;
 let currentGameTopic = null;
 let gameSubscription = null;
+let createGameSubscription = null;
+let joinResultSubscription = null;
 let isGameCreator = false;
 let currentGameId = null;
+let hasConnectedBefore = false;
+let connectionLost = false;
+let lostActiveGame = false;
+let joinInFlight = false;
 
 stompClient.onConnect = (frame) => {
+    const wasRecovering = connectionLost || hasConnectedBefore;
+    const hadPendingCreate = pendingCreateGame;
+    const hadPendingJoin = pendingJoinGame !== null;
     setConnected(true);
+    joinInFlight = false;
+    $("#join-game-submit").prop("disabled", false);
     console.log('Connected: ' + frame);
-    stompClient.subscribe('/user/queue/game-created', (response) => {
+    ensureUserSubscriptions();
+
+    // Never resend interrupted actions after an unexpected disconnect.
+    if (wasRecovering && (hadPendingCreate || hadPendingJoin)) {
+        pendingCreateGame = false;
+        pendingJoinGame = null;
+    }
+
+    if (wasRecovering && connectionLost) {
+        const message = lostActiveGame
+            ? "Reconnected. Your previous game session was lost; create or join a new game."
+            : "Reconnected. You can create or join a game.";
+        showConnectionAlert(message, "success", false);
+    }
+    else {
+        clearConnectionAlert();
+    }
+
+    // Only send queued actions from the initial connection attempt.
+    if (!wasRecovering) {
+        if (pendingCreateGame) {
+            pendingCreateGame = false;
+            sendCreateGame();
+        }
+        if (pendingJoinGame) {
+            const request = pendingJoinGame;
+            pendingJoinGame = null;
+            sendJoinGame(request);
+        }
+    }
+
+    hasConnectedBefore = true;
+    connectionLost = false;
+    lostActiveGame = false;
+};
+
+stompClient.onWebSocketError = (error) => {
+    console.error('Error with websocket', error);
+    if (!stompClient.connected && !connectionLost) {
+        // Initial connect failures are handled by disconnect/close handlers.
+        if (hasConnectedBefore) {
+            showConnectionAlert("Connection problem. Reconnecting...", "warning", true);
+        }
+    }
+};
+
+stompClient.onStompError = (frame) => {
+    console.error('Broker reported error: ' + frame.headers['message']);
+    console.error('Additional details: ' + frame.body);
+};
+
+stompClient.onWebSocketClose = () => {
+    handleUnexpectedDisconnect();
+};
+
+stompClient.onDisconnect = () => {
+    handleUnexpectedDisconnect();
+    console.log('Disconnected');
+};
+
+function handleUnexpectedDisconnect() {
+    if (connectionLost) {
+        setConnected(false);
+        // Preserve the original disconnect message (it may include session-loss context).
+        if ($("#connection-alert").is(":visible")) {
+            $("#retry-connection").show();
+        }
+        else {
+            showConnectionAlert("Connection lost. Reconnecting...", "warning", true);
+        }
+        return;
+    }
+
+    // Initial connection attempt failed or was interrupted before a successful connect.
+    if (!hasConnectedBefore) {
+        setConnected(false);
+        if (stompClient.active) {
+            showConnectionAlert("Unable to connect. Retrying...", "warning", true);
+        }
+        return;
+    }
+
+    const wasInGame = Boolean(currentGameId);
+    lostActiveGame = wasInGame;
+    connectionLost = true;
+    pendingCreateGame = false;
+    pendingJoinGame = null;
+    joinInFlight = false;
+    $("#join-game-submit").prop("disabled", false);
+    resetGame();
+    $("#join-game-modal").modal("hide");
+    setConnected(false);
+
+    const message = wasInGame
+        ? "Connection lost. Lobby information was cleared because the previous game session can't be restored. Reconnecting..."
+        : "Connection lost. Reconnecting...";
+    showConnectionAlert(message, "warning", true);
+}
+
+function setConnected(connected) {
+    const status = $("#websocket-status");
+    if (connected) {
+        status.text("Connected");
+        status.removeClass("label-default label-warning").addClass("label-success");
+    }
+    else if (connectionLost || (hasConnectedBefore && stompClient.active)) {
+        status.text("Reconnecting...");
+        status.removeClass("label-default label-success").addClass("label-warning");
+    }
+    else {
+        status.text("Disconnected");
+        status.removeClass("label-success label-warning").addClass("label-default");
+    }
+}
+
+function showConnectionAlert(message, type, showRetry) {
+    const alert = $("#connection-alert");
+    alert.removeClass("alert-warning alert-success alert-info alert-danger")
+        .addClass("alert-" + type);
+    $("#connection-alert-message").text(message);
+    $("#retry-connection").toggle(Boolean(showRetry));
+    alert.show();
+}
+
+function clearConnectionAlert() {
+    $("#connection-alert-message").text("");
+    $("#retry-connection").hide();
+    $("#connection-alert").hide();
+}
+
+function showGameStatus(message, success) {
+    const status = $("#game-status");
+    status.text(message);
+    status.toggleClass("label-success", success);
+    status.toggleClass("label-danger", !success);
+    status.show();
+}
+
+function ensureUserSubscriptions() {
+    // A reconnect creates a new STOMP session, so refresh user-queue subscriptions.
+    if (createGameSubscription) {
+        try {
+            createGameSubscription.unsubscribe();
+        }
+        catch (error) {
+            console.warn('Failed to unsubscribe from game-created queue', error);
+        }
+        createGameSubscription = null;
+    }
+    if (joinResultSubscription) {
+        try {
+            joinResultSubscription.unsubscribe();
+        }
+        catch (error) {
+            console.warn('Failed to unsubscribe from join-game-result queue', error);
+        }
+        joinResultSubscription = null;
+    }
+
+    createGameSubscription = stompClient.subscribe('/user/queue/game-created', (response) => {
         const game = JSON.parse(response.body);
         isGameCreator = true;
         currentGameId = game.gameId;
         showGameStatus("Joined game " + game.gameId, true);
         showGame(game);
     });
-    stompClient.subscribe('/user/queue/join-game-result', (response) => {
+    joinResultSubscription = stompClient.subscribe('/user/queue/join-game-result', (response) => {
+        joinInFlight = false;
+        $("#join-game-submit").prop("disabled", false);
         const result = JSON.parse(response.body);
         if (result.success) {
             isGameCreator = false;
@@ -34,45 +207,6 @@ stompClient.onConnect = (frame) => {
             showGameStatus(result.message, false);
         }
     });
-    if (pendingCreateGame) {
-        pendingCreateGame = false;
-        sendCreateGame();
-    }
-    if (pendingJoinGame) {
-        const request = pendingJoinGame;
-        pendingJoinGame = null;
-        sendJoinGame(request);
-    }
-};
-
-stompClient.onWebSocketError = (error) => {
-    console.error('Error with websocket', error);
-};
-
-stompClient.onStompError = (frame) => {
-    console.error('Broker reported error: ' + frame.headers['message']);
-    console.error('Additional details: ' + frame.body);
-};
-
-stompClient.onDisconnect = () => {
-    setConnected(false);
-    resetGame();
-    console.log('Disconnected');
-};
-
-function setConnected(connected) {
-    const status = $("#websocket-status");
-    status.text(connected ? "Connected" : "Disconnected");
-    status.toggleClass("label-success", connected);
-    status.toggleClass("label-default", !connected);
-}
-
-function showGameStatus(message, success) {
-    const status = $("#game-status");
-    status.text(message);
-    status.toggleClass("label-success", success);
-    status.toggleClass("label-danger", !success);
-    status.show();
 }
 
 function showJoinError(message) {
@@ -124,6 +258,14 @@ function updatePlayerList(players) {
 }
 
 function resetGame() {
+    if (gameSubscription) {
+        try {
+            gameSubscription.unsubscribe();
+        }
+        catch (error) {
+            console.warn('Failed to unsubscribe from game topic', error);
+        }
+    }
     currentGameTopic = null;
     gameSubscription = null;
     isGameCreator = false;
@@ -137,6 +279,14 @@ function resetGame() {
 }
 
 function connect() {
+    if (stompClient.connected || stompClient.active) {
+        setConnected(stompClient.connected);
+        if (!stompClient.connected) {
+            showConnectionAlert("Reconnecting...", "warning", true);
+        }
+        return;
+    }
+    showConnectionAlert("Connecting...", "info", false);
     stompClient.activate();
 }
 
@@ -176,6 +326,9 @@ function startGame() {
 
 function joinGame() {
     clearJoinError();
+    if (joinInFlight) {
+        return;
+    }
     const request = {
         gameId: $("#game-code").val().trim(),
         name: $("#name").val().trim()
@@ -185,10 +338,13 @@ function joinGame() {
         return;
     }
     if (stompClient.connected) {
+        joinInFlight = true;
+        $("#join-game-submit").prop("disabled", true);
         sendJoinGame(request);
         return;
     }
     pendingJoinGame = request;
+    $("#join-game-submit").prop("disabled", true);
     connect();
 }
 
@@ -202,4 +358,17 @@ $(function () {
     $( "#join-game-submit" ).click(() => joinGame());
     $( "#create-game" ).click(() => createGame());
     $( "#start-game" ).click(() => startGame());
+    $( "#retry-connection" ).click(() => {
+        showConnectionAlert("Retrying connection...", "warning", true);
+        if (stompClient.active && !stompClient.connected) {
+            // STOMP reconnect is already scheduled; force an immediate retry attempt.
+            stompClient.deactivate().finally(() => {
+                if (!stompClient.connected && !stompClient.active) {
+                    stompClient.activate();
+                }
+            });
+            return;
+        }
+        connect();
+    });
 });
