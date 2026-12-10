@@ -17,7 +17,6 @@ public class GameState {
     private final ArrayList<Card> deck;
     private ArrayList<Card> table;
 
-
     /**
      * Creates a new game with a shuffled deck.
      */
@@ -59,7 +58,14 @@ public class GameState {
      * @return {@code true} if the cards form a set; currently always {@code false}
      */
     public Boolean checkSet(Card a, Card b, Card c) {
-        return false; //clearly a stub, make it be real later.
+        //input: the number for each color, shape, shade, number. Sum them together. Check if it's divisible by 3.
+        // output: if all attributes are divisible by 3, it's a set.
+        boolean checkColor = (a.color + b.color + c.color) % 3 == 0;
+        boolean checkShape = (a.shape + b.shape + c.shape) % 3 == 0;
+        boolean checkShade = (a.shade + b.shade + c.shade) % 3 == 0;
+        boolean checkNumber = (a.number + b.number + c.number) % 3 == 0;
+
+        return checkColor && checkShape && checkShade && checkNumber;
     }
 
     /**
