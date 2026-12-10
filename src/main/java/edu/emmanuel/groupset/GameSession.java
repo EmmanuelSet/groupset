@@ -9,6 +9,11 @@ public class GameSession {
     private final String creatorName;
     private final String creatorSessionId;
     private volatile boolean acceptingPlayers = true;
+    private boolean started;
+    private String claimingSessionId;
+    private String claimingPlayerName;
+    private long claimId;
+    private long claimExpiresAt;
     private final List<Player> players = new CopyOnWriteArrayList<>();
 
     public GameSession(String gameId, String creatorName, String creatorSessionId) {
@@ -56,6 +61,58 @@ public class GameSession {
 
     public synchronized boolean removePlayer(String sessionId) {
         return players.removeIf(player -> Objects.equals(player.getSessionId(), sessionId));
+    }
+
+    public synchronized boolean start(String sessionId) {
+        if (!acceptingPlayers || !isCreator(sessionId)) {
+            return false;
+        }
+        acceptingPlayers = false;
+        started = true;
+        return true;
+    }
+
+    public synchronized boolean isStarted() {
+        return started;
+    }
+
+    public synchronized long claimSet(String sessionId, int durationSeconds) {
+        if (!started || claimingSessionId != null || !hasPlayerSession(sessionId)) {
+            return -1;
+        }
+        Player player = players.stream()
+                .filter(existing -> Objects.equals(existing.getSessionId(), sessionId))
+                .findFirst()
+                .orElseThrow();
+        claimingSessionId = sessionId;
+        claimingPlayerName = player.getName();
+        claimExpiresAt = System.currentTimeMillis() + durationSeconds * 1000L;
+        return ++claimId;
+    }
+
+    public synchronized boolean isClaimActive() {
+        return claimingSessionId != null;
+    }
+
+    public synchronized String getClaimingPlayerName() {
+        return claimingPlayerName;
+    }
+
+    public synchronized long getClaimTimeRemainingMillis(long claimId) {
+        if (claimingSessionId == null || this.claimId != claimId) {
+            return -1;
+        }
+        return Math.max(0, claimExpiresAt - System.currentTimeMillis());
+    }
+
+    public synchronized boolean expireClaim(long claimId) {
+        if (claimingSessionId == null || this.claimId != claimId) {
+            return false;
+        }
+        claimingSessionId = null;
+        claimingPlayerName = null;
+        claimExpiresAt = 0;
+        return true;
     }
 
     /**
