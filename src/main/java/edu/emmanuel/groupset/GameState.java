@@ -155,6 +155,13 @@ public class GameState {
         return List.copyOf(table);
     }
 
+    /**
+     * Removes three selected cards from the table.
+     *
+     * @param a the first card to remove
+     * @param b the second card to remove
+     * @param c the third card to remove
+     */
     public void removeCards(Card a, Card b, Card c) {
         table.remove(a);
         table.remove(b);
@@ -162,18 +169,19 @@ public class GameState {
     }
 
     /**
-     * Replaces three cards on the table.
-     *
-     * <p>Not implemented yet. The intended contract is to remove the three
-     * specified cards and deal replacements according to the game rules.
+     * Removes three selected cards and replenishes the table
+     * until it contains 12 cards or the deck is empty.
      *
      * @param a the first card to replace
      * @param b the second card to replace
      * @param c the third card to replace
-     * @throws UnsupportedOperationException until card replacement is implemented
      */
     public void replaceCards(Card a, Card b, Card c) {
-        throw notImplemented("Card replacement");
+        removeCards(a, b, c);
+
+        while (table.size() < 12 && !deck.isEmpty()) {
+            table.add(deck.removeFirst());
+        }
     }
 
     private static UnsupportedOperationException notImplemented(String feature) {
