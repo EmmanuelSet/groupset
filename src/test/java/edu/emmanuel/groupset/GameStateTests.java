@@ -12,4 +12,15 @@ class GameStateTests {
 
         assertEquals(81, game.getDeckSize());
     }
+
+    @Test
+    void dealsExtraCardsWhenNoSetIsPresent() {
+        GameState game = new GameState();
+        game.startGame();
+
+        game.noSetPresent();
+
+        assertEquals(15, game.getTable().size());
+        assertEquals(66, game.getDeckSize());
+    }
 }
