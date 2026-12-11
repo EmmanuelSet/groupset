@@ -59,19 +59,23 @@ There is an interactive plain-java driver program that can be run in the termina
 ./gradlew runSimulation
 ```
 
-It can:
+The menu is:
 
-- instantiate a `GameState` object
-- trigger "start game" in that GameState
-- display the game state: how many cards are in the deck, what cards are on the table
-- trigger the set-claim method of the GameState, which changes the state of the game to waiting for a set to check for
-  validity
-- allows the user to select cards through the keyboard interface (typing is ok), and invoking the `checkSet` method
-- if the `checkSet` method returns true, calls `replaceCards` to replace those cards.
+1. Show game state
+2. Play a set (claim, select, check, replace)
+3. Check three cards without claiming
+4. Replace three cards without checking
+5. Cancel the active claim
+6. Start a new game
+7. Quit
 
-Most of these features are not yet implemented in the simulation, so the driver will be updated as they are. The driver
-currently shows the deck size and accepts three manually entered cards for `checkSet`; table handling and card
-replacement remain stubs.
+The driver displays the deck, the table, and the status of the claim, set-detection, and game-over features. It
+selects cards by table position, so only cards that are actually on the table can be checked or replaced.
+
+Most of the simulation features are not implemented yet. Each unimplemented `GameState` method throws
+`UnsupportedOperationException`, and the driver reports "not implemented yet" instead of failing. As methods such as
+`checkSet`, `claimSet`, and `replaceCards` are filled in, the matching driver actions start working without changes to
+the driver.
 
 ## Misc
 

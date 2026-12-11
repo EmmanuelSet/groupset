@@ -16,7 +16,7 @@ java {
 }
 
 checkstyle {
-    toolVersion = '14.4.0'
+    toolVersion = '14.5.0'
 }
 
 springBoot {
@@ -46,4 +46,44 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+def lineEndingSources = fileTree(projectDir) {
+    exclude '**/.git/**', '**/.gradle/**', '**/.idea/**', '**/.vscode/**', '**/build/**', '**/out/**'
+    // .gitattributes keeps Windows batch files on CRLF.
+    exclude '**/*.bat'
+}
+def projectRoot = layout.projectDirectory.asFile
+
+tasks.named('check') {
+    // Enforce LF line endings across all text files, not only the Java sources covered by Checkstyle.
+    // Files containing NUL bytes (jars, images, and other binaries) are skipped rather than guessing
+    // from an extension list, so new text file types are checked automatically.
+    doLast {
+        def base = projectRoot.toPath()
+        def problems = []
+
+        lineEndingSources.files.sort { it.path }.each { file ->
+            byte[] bytes = file.bytes
+            if (bytes.length == 0 || bytes.any { (it & 0xff) == 0 }) {
+                return
+            }
+
+            int carriageReturns = 0
+            for (byte value : bytes) {
+                if ((value & 0xff) == 0x0d) {
+                    carriageReturns++
+                }
+            }
+
+            if (carriageReturns > 0) {
+                String path = base.relativize(file.toPath()).toString()
+                problems << "${path}: ${carriageReturns} carriage return(s); use LF line endings"
+            }
+        }
+
+        if (!problems.isEmpty()) {
+            throw new GradleException('Text file line ending check failed:\n  ' + problems.join('\n  '))
+        }
+    }
 }
