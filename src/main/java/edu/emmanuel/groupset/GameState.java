@@ -50,16 +50,23 @@ public class GameState {
         return list;
     }
     /**
-     * Checks whether three player-selected cards form a set.
-     * Currently always returns {@code false} until set validation is implemented.
-     *
-     * @param a the first card
-     * @param b the second card
-     * @param c the third card
-     * @return {@code true} if the cards form a set; currently always {@code false}
+     * Checks whether three cards form a valid Set.
+     * For each attribute, the values must be all the same or all different.
      */
-    public Boolean checkSet(Card a, Card b, Card c) {
-        return false; //clearly a stub, make it be real later.
+    public boolean checkSet(Card a, Card b, Card c) {
+        if (a == null || b == null || c == null) {
+            return false;
+        }
+        return isValidAttribute(a.getColor(), b.getColor(), c.getColor())
+                && isValidAttribute(a.getShape(), b.getShape(), c.getShape())
+                && isValidAttribute(a.getShade(), b.getShade(), c.getShade())
+                && isValidAttribute(a.getNumber(), b.getNumber(), c.getNumber());
+    }
+
+    private boolean isValidAttribute(int x, int y, int z) {
+        boolean allSame = x == y && y == z;
+        boolean allDifferent = x != y && x != z && y != z;
+        return allSame || allDifferent;
     }
 
     /**
@@ -89,21 +96,30 @@ public class GameState {
     public List<Card> getTable() {
         return List.copyOf(table);
     }
-    public void removeCards(Card a, Card b, Card c){
+    public void removeCards(Card a, Card b, Card c) {
         table.remove(a);
         table.remove(b);
         table.remove(c);
-}
+    }
 
     /**
-     * Replaces cards on the table.
-     * Not implemented yet.
-     *
-     * <p>TODO: accept the cards to replace, and decide how an empty deck is handled.
+     * Removes a valid set from the table and deals replacement cards when available.
+     */
+    public void removeAndReplaceSet(Card a, Card b, Card c) {
+        if (!table.contains(a) || !table.contains(b) || !table.contains(c)) {
+            return;
+        }
+        removeCards(a, b, c);
+        replaceCards();
+    }
+
+    /**
+     * Deals cards until the table has 12 cards or the deck is empty.
      */
     private void replaceCards() {
-        //TODO replace cards on table
-        //TODO what's a blank how does that work: figure something out
+        while (table.size() < 12 && !deck.isEmpty()) {
+            table.add(deck.remove(0));
+        }
     }
     @Override
     public String toString(){
