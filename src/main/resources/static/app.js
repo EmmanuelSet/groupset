@@ -84,6 +84,15 @@ function clearJoinError() {
     $("#join-game-error").hide().text("");
 }
 
+function sanitizeGameCode(value) {
+    return (value || "").replace(/\D/g, "").slice(0, 4);
+}
+
+function updateJoinGameSubmitState() {
+    const code = sanitizeGameCode($("#game-code").val());
+    $("#join-game-submit").prop("disabled", code.length !== 4);
+}
+
 function showNameError(message) {
     $("#name-error").text(message).show();
 }
@@ -212,11 +221,11 @@ function joinGame() {
         return;
     }
     const request = {
-        gameId: $("#game-code").val().trim(),
+        gameId: sanitizeGameCode($("#game-code").val()),
         name: name
     };
-    if (!request.gameId) {
-        showJoinError("Enter a game ID.");
+    if (!/^\d{4}$/.test(request.gameId)) {
+        showJoinError("Enter a 4-digit game code.");
         return;
     }
     if (stompClient.connected) {
@@ -230,7 +239,20 @@ function joinGame() {
 $(function () {
     $("form").on('submit', (e) => e.preventDefault());
     setConnected(false);
+    updateJoinGameSubmitState();
     $( "#name" ).on('input', () => clearNameError());
+    // Strip non-digits on both typing and pasting so the field stays a 4-digit code.
+    $( "#game-code" ).on('input', () => {
+        const sanitized = sanitizeGameCode($("#game-code").val());
+        if ($("#game-code").val() !== sanitized) {
+            $("#game-code").val(sanitized);
+        }
+        updateJoinGameSubmitState();
+    });
+    $( "#join-game-modal" ).on('show.bs.modal', () => {
+        $("#game-code").val("");
+        updateJoinGameSubmitState();
+    });
     $( "#join-game" ).click(() => {
         const name = getValidatedPlayerName();
         if (!name) {
