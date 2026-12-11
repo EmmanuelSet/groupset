@@ -16,7 +16,7 @@ import java.util.List;
 public class GameState {
     private final ArrayList<Card> deck;
     private ArrayList<Card> table;
-
+    private boolean claimed = false;
 
     /**
      * Creates a new game with a shuffled deck.
@@ -76,17 +76,43 @@ public class GameState {
         }
     }
 
+
+
+
     /**
-     * Claims the table for the current player.
-     *
-     * <p>Not implemented yet. The intended contract is to return {@code true}
-     * when the claim is granted and {@code false} when a claim is already active.
+     * Claims the table (I see a set!) and freeze the game
+     *fails by returning false if the game is already frozen
      *
      * @return {@code true} if the claim was granted
-     * @throws UnsupportedOperationException until set claiming is implemented
+     *
      */
-    public boolean claimSet() {
-        throw notImplemented("Claiming a set");
+    public synchronized boolean claimSet() {
+        if (claimed) {
+            return false;
+        }
+        claimed = true;
+        return true;
+    }
+
+    /**
+     * Ends freeze and checks the chosen cards,
+     *
+     * @param a the first card
+     * @param b the second card
+     * @param c the third card
+     * @return {@code true} true if the cards from a set, false if not
+     * @throws IllegalStateException if game is not Frozen
+     */
+
+    public synchronized boolean submitSet(Card a, Card b, Card c) {
+        if (!claimed) {
+            throw new IllegalStateException("No active claim: call claimSet() first.");
+        }
+        try {
+            return checkSet(a, b, c);
+        } finally {
+            claimed = false;
+        }
     }
 
     /**
@@ -167,6 +193,13 @@ public class GameState {
         return List.copyOf(table);
     }
 
+    /**
+     * Removes three selected cards from the table.
+     *
+     * @param a the first card to remove
+     * @param b the second card to remove
+     * @param c the third card to remove
+     */
     public void removeCards(Card a, Card b, Card c) {
         table.remove(a);
         table.remove(b);
@@ -174,18 +207,19 @@ public class GameState {
     }
 
     /**
-     * Replaces three cards on the table.
-     *
-     * <p>Not implemented yet. The intended contract is to remove the three
-     * specified cards and deal replacements according to the game rules.
+     * Removes three selected cards and replenishes the table
+     * until it contains 12 cards or the deck is empty.
      *
      * @param a the first card to replace
      * @param b the second card to replace
      * @param c the third card to replace
-     * @throws UnsupportedOperationException until card replacement is implemented
      */
     public void replaceCards(Card a, Card b, Card c) {
-        throw notImplemented("Card replacement");
+        removeCards(a, b, c);
+
+        while (table.size() < 12 && !deck.isEmpty()) {
+            table.add(deck.removeFirst());
+        }
     }
 
     private static UnsupportedOperationException notImplemented(String feature) {
