@@ -49,7 +49,7 @@ public class SimulationDriver {
     private static void printMenu() {
         System.out.println();
         System.out.println("1) Show game state");
-        System.out.println("2) Check a set");
+        System.out.println("2)) Check a set");
         System.out.println("3) Start a new game");
         System.out.println("4) Quit");
     }
@@ -166,7 +166,7 @@ public class SimulationDriver {
     }
 
     private static String describe(Card card) {
-        return COLORS[card.color] + " " + SHADES[card.shade] + " " + SHAPES[card.shape]
-                + " x" + (card.number + 1);
+        return COLORS[card.Color()] + " " + SHADES[card.Shade()] + " " + SHAPES[card.Shape()]
+                + " x" + (card.Number() + 1);
     }
 }

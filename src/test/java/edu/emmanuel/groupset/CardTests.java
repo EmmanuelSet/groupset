@@ -12,10 +12,10 @@ class CardTests {
     void storesAllAttributes() {
         Card card = new Card(0, 1, 2, 0);
 
-        assertEquals(0, card.color);
-        assertEquals(1, card.shape);
-        assertEquals(2, card.shade);
-        assertEquals(0, card.number);
+        assertEquals(0, card.getColor());
+        assertEquals(1, card.getShape());
+        assertEquals(2, card.getShade());
+        assertEquals(0, card.getNumber());
     }
 
     @Test

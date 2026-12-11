@@ -82,8 +82,43 @@ class GameController {
         if (gameSession == null || !gameSession.isCreator(sessionId)) {
             return;
         }
-        gameSession.setAcceptingPlayers(false);
+        gameSession.startGame();
+        publishGameState(gameSession);
         LOGGER.info("Game started: id={}, creator={}", gameId, gameSession.getCreatorName());
+    }
+
+    @MessageMapping("/claim-set")
+    @SendToUser(value = "/queue/claim-set-result", broadcast = false)
+    public ClaimSetResponse claimSet(ClaimSetMessage message, @Header("simpSessionId") String sessionId) {
+        if (message == null || message.getGameId() == null || message.getGameId().isBlank()) {
+            return new ClaimSetResponse(false, "Game ID is required.", null, 0);
+        }
+        String gameId = message.getGameId().trim();
+        GameSession gameSession = gameInstanceManager.getGame(gameId);
+        if (gameSession == null) {
+            return new ClaimSetResponse(false, "Game not found.", gameId, 0);
+        }
+        GameSession.ClaimResult result = gameSession.claim(sessionId);
+        if (result.isSuccess()) {
+            publishGameState(gameSession);
+        }
+        return new ClaimSetResponse(result.isSuccess(), result.getMessage(), gameId, result.getExpiresAt());
+    }
+
+    @MessageMapping("/submit-set")
+    @SendToUser(value = "/queue/submit-set-result", broadcast = false)
+    public SubmitSetResponse submitSet(SubmitSetMessage message, @Header("simpSessionId") String sessionId) {
+        if (message == null || message.getGameId() == null || message.getGameId().isBlank()) {
+            return new SubmitSetResponse(false, "Game ID is required.", null, false);
+        }
+        String gameId = message.getGameId().trim();
+        GameSession gameSession = gameInstanceManager.getGame(gameId);
+        if (gameSession == null) {
+            return new SubmitSetResponse(false, "Game not found.", gameId, false);
+        }
+        GameSession.SubmitResult result = gameSession.submitSet(sessionId, message.getCardIndexes());
+        publishGameState(gameSession);
+        return new SubmitSetResponse(result.isSuccess(), result.getMessage(), gameId, result.isSetFound());
     }
 
     private void leavePreviousGame(String sessionId, String newGameId) {
@@ -95,8 +130,7 @@ class GameController {
     }
 
     private void publishGameState(GameSession gameSession) {
-        GameStateMessage state = new GameStateMessage(gameSession.getGameId(), gameSession.getPlayerNames());
-        messagingTemplate.convertAndSend(gameSession.getTopic(), state);
+        messagingTemplate.convertAndSend(gameSession.getTopic(), gameSession.snapshot());
     }
 
     private void logGameCreated(GameSession gameSession) {
