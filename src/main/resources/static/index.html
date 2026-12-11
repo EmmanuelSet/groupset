@@ -125,14 +125,15 @@
                 <div id="join-game-error" class="alert alert-danger" style="display: none;"></div>
                 <form id="join-game-form">
                     <div class="form-group">
-                        <label for="game-code">Game ID</label>
-                        <input type="text" id="game-code" class="form-control" placeholder="Enter game ID">
+                        <label for="game-code">Game Code</label>
+                        <input type="text" id="game-code" class="form-control" placeholder="Enter game code"
+                               inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off">
                     </div>
                 </form>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
-                <button id="join-game-submit" type="button" class="btn btn-primary">Submit</button>
+                <button id="join-game-submit" type="button" class="btn btn-primary" disabled>Submit</button>
             </div>
         </div>
     </div>
