@@ -2,7 +2,11 @@ const stompClient = new StompJs.Client({
     brokerURL: 'ws://localhost:8080/game-websocket'
 });
 
+const CREATE_GAME_TIMEOUT_MS = 10000;
+
 let pendingCreateGameName = null;
+let createGameRequestPending = false;
+let createGameTimeoutId = null;
 let pendingJoinGame = null;
 let currentGameTopic = null;
 let gameSubscription = null;
@@ -17,6 +21,7 @@ stompClient.onConnect = (frame) => {
     console.log('Connected: ' + frame);
     stompClient.subscribe('/user/queue/game-created', (response) => {
         const game = JSON.parse(response.body);
+        completeCreateGame();
         isGameCreator = true;
         currentGameId = game.gameId;
         showGameStatus("Joined game " + game.gameId, true);
@@ -55,17 +60,27 @@ stompClient.onConnect = (frame) => {
 };
 
 stompClient.onWebSocketError = (error) => {
+    failCreateGame("Could not create game. Please try again.");
     console.error('Error with websocket', error);
 };
 
 stompClient.onStompError = (frame) => {
+    failCreateGame("Could not create game. Please try again.");
     console.error('Broker reported error: ' + frame.headers['message']);
     console.error('Additional details: ' + frame.body);
 };
 
+stompClient.onWebSocketClose = () => {
+    failCreateGame("Connection lost. Please try again.");
+};
+
 stompClient.onDisconnect = () => {
+    const wasCreating = createGameRequestPending;
     setConnected(false);
     resetGame();
+    if (wasCreating) {
+        showGameStatus("Connection lost. Please try again.", false);
+    }
     console.log('Disconnected');
 };
 
@@ -186,6 +201,7 @@ function updatePlayerList(players) {
 }
 
 function resetGame() {
+    completeCreateGame();
     currentGameTopic = null;
     gameSubscription = null;
     isGameCreator = false;
@@ -205,6 +221,34 @@ function connect() {
     stompClient.activate();
 }
 
+function beginCreateGame() {
+    createGameRequestPending = true;
+    $("#create-game").prop("disabled", true).text("Creating Game...");
+    createGameTimeoutId = window.setTimeout(() => {
+        createGameTimeoutId = null;
+        failCreateGame("Game creation timed out. Please try again.");
+    }, CREATE_GAME_TIMEOUT_MS);
+}
+
+function completeCreateGame() {
+    if (createGameTimeoutId !== null) {
+        window.clearTimeout(createGameTimeoutId);
+        createGameTimeoutId = null;
+    }
+    // Clear any queued request so a reconnect cannot replay a failed attempt.
+    pendingCreateGameName = null;
+    createGameRequestPending = false;
+    $("#create-game").prop("disabled", false).text("Create Game");
+}
+
+function failCreateGame(message) {
+    if (!createGameRequestPending) {
+        return;
+    }
+    completeCreateGame();
+    showGameStatus(message, false);
+}
+
 function sendCreateGame(name) {
     stompClient.publish({
         destination: "/app/create-game",
@@ -217,6 +261,10 @@ function createGame() {
     if (!name) {
         return;
     }
+    if (createGameRequestPending) {
+        return;
+    }
+    beginCreateGame();
     if (stompClient.connected) {
         sendCreateGame(name);
         return;
