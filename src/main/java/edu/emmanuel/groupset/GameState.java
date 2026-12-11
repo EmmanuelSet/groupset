@@ -27,6 +27,16 @@ public class GameState {
     }
 
     /**
+     * Creates a new game with a caller-provided deck order.
+     *
+     * @param deckOrder cards to use as the deck in draw order
+     */
+    GameState(List<Card> deckOrder) {
+        deck = new ArrayList<>(deckOrder);
+        table = new ArrayList<>();
+    }
+
+    /**
      * Generates a complete deck of 81 unique SET cards
      * and shuffles them into a random order.
      *
