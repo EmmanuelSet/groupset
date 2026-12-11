@@ -3,7 +3,7 @@ const stompClient = new StompJs.Client({
     reconnectDelay: 5000
 });
 
-let pendingCreateGame = false;
+let pendingCreateGameName = null;
 let pendingJoinGame = null;
 let currentGameTopic = null;
 let gameSubscription = null;
@@ -18,7 +18,7 @@ let joinInFlight = false;
 
 stompClient.onConnect = (frame) => {
     const wasRecovering = connectionLost || hasConnectedBefore;
-    const hadPendingCreate = pendingCreateGame;
+    const hadPendingCreate = pendingCreateGameName !== null;
     const hadPendingJoin = pendingJoinGame !== null;
     setConnected(true);
     joinInFlight = false;
@@ -28,7 +28,7 @@ stompClient.onConnect = (frame) => {
 
     // Never resend interrupted actions after an unexpected disconnect.
     if (wasRecovering && (hadPendingCreate || hadPendingJoin)) {
-        pendingCreateGame = false;
+        pendingCreateGameName = null;
         pendingJoinGame = null;
     }
 
@@ -44,9 +44,10 @@ stompClient.onConnect = (frame) => {
 
     // Only send queued actions from the initial connection attempt.
     if (!wasRecovering) {
-        if (pendingCreateGame) {
-            pendingCreateGame = false;
-            sendCreateGame();
+        if (pendingCreateGameName !== null) {
+            const name = pendingCreateGameName;
+            pendingCreateGameName = null;
+            sendCreateGame(name);
         }
         if (pendingJoinGame) {
             const request = pendingJoinGame;
@@ -109,7 +110,7 @@ function handleUnexpectedDisconnect() {
     const wasInGame = Boolean(currentGameId);
     lostActiveGame = wasInGame;
     connectionLost = true;
-    pendingCreateGame = false;
+    pendingCreateGameName = null;
     pendingJoinGame = null;
     joinInFlight = false;
     $("#join-game-submit").prop("disabled", false);
@@ -217,6 +218,24 @@ function clearJoinError() {
     $("#join-game-error").hide().text("");
 }
 
+function showNameError(message) {
+    $("#name-error").text(message).show();
+}
+
+function clearNameError() {
+    $("#name-error").hide().text("");
+}
+
+function getValidatedPlayerName() {
+    const name = $("#name").val().trim();
+    if (!name) {
+        showNameError("Enter your name.");
+        return null;
+    }
+    clearNameError();
+    return name;
+}
+
 function showGame(game) {
     $("#welcome-panel").hide();
     $("#game-id").text(game.gameId);
@@ -224,6 +243,11 @@ function showGame(game) {
     updatePlayerList(game.players);
     $("#start-game").prop("disabled", false).toggle(isGameCreator);
     subscribeToGame(game.topic);
+}
+function showGameBoard(){
+    $("#welcome-panel").hide();
+    $("#lobby-panel").hide();
+    $("#game-panel").show();
 }
 
 function subscribeToGame(topic) {
@@ -273,6 +297,8 @@ function resetGame() {
     $("#game-status").hide().text("");
     $("#welcome-panel").show();
     $("#lobby-panel").hide();
+    $("#game-panel").hide();
+    $("#card-grid").empty();
     $("#game-id").text("");
     $("#player-list").empty();
     $("#start-game").prop("disabled", false).hide();
@@ -290,19 +316,23 @@ function connect() {
     stompClient.activate();
 }
 
-function sendCreateGame() {
+function sendCreateGame(name) {
     stompClient.publish({
         destination: "/app/create-game",
-        body: JSON.stringify({'name': $("#name").val()})
+        body: JSON.stringify({'name': name})
     });
 }
 
 function createGame() {
-    if (stompClient.connected) {
-        sendCreateGame();
+    const name = getValidatedPlayerName();
+    if (!name) {
         return;
     }
-    pendingCreateGame = true;
+    if (stompClient.connected) {
+        sendCreateGame(name);
+        return;
+    }
+    pendingCreateGameName = name;
     connect();
 }
 
@@ -329,9 +359,13 @@ function joinGame() {
     if (joinInFlight) {
         return;
     }
+    const name = getValidatedPlayerName();
+    if (!name) {
+        return;
+    }
     const request = {
         gameId: $("#game-code").val().trim(),
-        name: $("#name").val().trim()
+        name: name
     };
     if (!request.gameId) {
         showJoinError("Enter a game ID.");
@@ -351,7 +385,12 @@ function joinGame() {
 $(function () {
     $("form").on('submit', (e) => e.preventDefault());
     setConnected(false);
+    $( "#name" ).on('input', () => clearNameError());
     $( "#join-game" ).click(() => {
+        const name = getValidatedPlayerName();
+        if (!name) {
+            return;
+        }
         clearJoinError();
         $("#join-game-modal").modal("show");
     });
