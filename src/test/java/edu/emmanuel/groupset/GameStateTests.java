@@ -14,7 +14,7 @@ class GameStateTests {
     }
 
     @Test
-    void dealsExtraCardsWhenNoSetIsPresent(){
+    void dealsExtraCardsWhenNoSetIsPresent() {
         GameState game = new GameState();
         game.startGame();
 

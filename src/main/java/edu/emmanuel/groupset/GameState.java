@@ -155,8 +155,8 @@ public class GameState {
      * is found on the table
      */
 
-    public void noSetPresent(){
-        for (int i = 0; i < 3 && !deck.isEmpty(); i++){
+    public void noSetPresent() {
+        for (int i = 0; i < 3 && !deck.isEmpty(); i++) {
             table.add(deck.remove(0));
         }
     }
