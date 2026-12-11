@@ -3,7 +3,11 @@ const stompClient = new StompJs.Client({
     reconnectDelay: 5000
 });
 
+const CREATE_GAME_TIMEOUT_MS = 10000;
+
 let pendingCreateGameName = null;
+let createGameRequestPending = false;
+let createGameTimeoutId = null;
 let pendingJoinGame = null;
 let currentGameTopic = null;
 let gameSubscription = null;
@@ -63,6 +67,9 @@ stompClient.onConnect = (frame) => {
 
 stompClient.onWebSocketError = (error) => {
     console.error('Error with websocket', error);
+    if (createGameRequestPending) {
+        failCreateGame("Could not create game. Please try again.");
+    }
     if (!stompClient.connected && !connectionLost) {
         // Initial connect failures are handled by disconnect/close handlers.
         if (hasConnectedBefore) {
@@ -74,6 +81,9 @@ stompClient.onWebSocketError = (error) => {
 stompClient.onStompError = (frame) => {
     console.error('Broker reported error: ' + frame.headers['message']);
     console.error('Additional details: ' + frame.body);
+    if (createGameRequestPending) {
+        failCreateGame("Could not create game. Please try again.");
+    }
 };
 
 stompClient.onWebSocketClose = () => {
@@ -100,14 +110,19 @@ function handleUnexpectedDisconnect() {
 
     // Initial connection attempt failed or was interrupted before a successful connect.
     if (!hasConnectedBefore) {
+        const wasCreatingGame = createGameRequestPending;
         setConnected(false);
         if (stompClient.active) {
             showConnectionAlert("Unable to connect. Retrying...", "warning", true);
+        }
+        if (wasCreatingGame) {
+            failCreateGame("Connection lost. Please try again.");
         }
         return;
     }
 
     const wasInGame = Boolean(currentGameId);
+    const wasCreatingGame = createGameRequestPending;
     lostActiveGame = wasInGame;
     connectionLost = true;
     pendingCreateGameName = null;
@@ -122,6 +137,9 @@ function handleUnexpectedDisconnect() {
         ? "Connection lost. Lobby information was cleared because the previous game session can't be restored. Reconnecting..."
         : "Connection lost. Reconnecting...";
     showConnectionAlert(message, "warning", true);
+    if (wasCreatingGame) {
+        showGameStatus("Connection lost. Please try again.", false);
+    }
 }
 
 function setConnected(connected) {
@@ -186,6 +204,7 @@ function ensureUserSubscriptions() {
 
     createGameSubscription = stompClient.subscribe('/user/queue/game-created', (response) => {
         const game = JSON.parse(response.body);
+        completeCreateGame();
         isGameCreator = true;
         currentGameId = game.gameId;
         showGameStatus("Joined game " + game.gameId, true);
@@ -282,6 +301,7 @@ function updatePlayerList(players) {
 }
 
 function resetGame() {
+    completeCreateGame();
     if (gameSubscription) {
         try {
             gameSubscription.unsubscribe();
@@ -316,6 +336,34 @@ function connect() {
     stompClient.activate();
 }
 
+function beginCreateGame() {
+    createGameRequestPending = true;
+    $("#create-game").prop("disabled", true).text("Creating Game...");
+    createGameTimeoutId = window.setTimeout(() => {
+        createGameTimeoutId = null;
+        failCreateGame("Game creation timed out. Please try again.");
+    }, CREATE_GAME_TIMEOUT_MS);
+}
+
+function completeCreateGame() {
+    if (createGameTimeoutId !== null) {
+        window.clearTimeout(createGameTimeoutId);
+        createGameTimeoutId = null;
+    }
+    // Clear any queued request so a reconnect cannot replay a failed attempt.
+    pendingCreateGameName = null;
+    createGameRequestPending = false;
+    $("#create-game").prop("disabled", false).text("Create Game");
+}
+
+function failCreateGame(message) {
+    if (!createGameRequestPending) {
+        return;
+    }
+    completeCreateGame();
+    showGameStatus(message, false);
+}
+
 function sendCreateGame(name) {
     stompClient.publish({
         destination: "/app/create-game",
@@ -328,6 +376,10 @@ function createGame() {
     if (!name) {
         return;
     }
+    if (createGameRequestPending) {
+        return;
+    }
+    beginCreateGame();
     if (stompClient.connected) {
         sendCreateGame(name);
         return;
