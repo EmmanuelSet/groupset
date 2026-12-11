@@ -151,6 +151,18 @@ public class GameState {
     }
 
     /**
+     * Deals up to three additional cards when no set
+     * is found on the table
+     */
+
+    public void noSetPresent() {
+        for (int i = 0; i < 3 && !deck.isEmpty(); i++) {
+            table.add(deck.remove(0));
+        }
+    }
+
+
+    /**
      * Reports whether the game has ended.
      *
      * <p>Not implemented yet. The intended contract is to return {@code true}
